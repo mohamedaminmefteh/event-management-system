@@ -1,0 +1,201 @@
+<div class="grid">
+    <div class="col-12 lg:col-6 xl:col-3">
+        <div class="card mb-0">
+            <div class="flex justify-content-between mb-3">
+                <div>
+                    <span class="block text-500 font-medium mb-3">Événements</span>
+                    <div class="text-900 font-medium text-xl">{{ stats.total_evenements }}</div>
+                </div>
+                <div class="flex align-items-center justify-content-center bg-blue-100 border-round" [ngStyle]="{width: '2.5rem', height: '2.5rem'}">
+                    <i class="pi pi-calendar text-blue-500 text-xl"></i>
+                </div>
+            </div>
+            <span class="text-green-500 font-medium">{{ stats.evenements_ce_mois }} </span>
+            <span class="text-500">ce mois-ci</span>
+        </div>
+    </div>
+    <div class="col-12 lg:col-6 xl:col-3">
+        <div class="card mb-0">
+            <div class="flex justify-content-between mb-3">
+                <div>
+                    <span class="block text-500 font-medium mb-3">Total réservations</span>
+                    <div class="text-900 font-medium text-xl">{{ reservationStats.total_reservations }}</div>
+                </div>
+                <div class="flex align-items-center justify-content-center bg-orange-100 border-round" [ngStyle]="{width: '2.5rem', height: '2.5rem'}">
+                    <i class="pi pi-users text-orange-500 text-xl"></i>
+                </div>
+            </div>
+            <span class="text-green-500 font-medium">{{ reservationStats.reservations_ce_mois }} </span>
+            <span class="text-500">Réservations ce mois :</span>
+        </div>
+    </div>
+    <div class="col-12 lg:col-6 xl:col-3">
+        <div class="card mb-0">
+            <div class="flex justify-content-between mb-3">
+                <div>
+                    <span class="block text-500 font-medium mb-3">Participants</span>
+                    <div class="text-900 font-medium text-xl">{{ reservationStats.total_participants }}</div>
+                </div>
+                <div class="flex align-items-center justify-content-center bg-cyan-100 border-round" [ngStyle]="{width: '2.5rem', height: '2.5rem'}">
+                    <i class="pi pi-user-plus text-cyan-500 text-xl"></i>
+                </div>
+            </div>
+            <span class="text-green-500 font-medium">{{ reservationStats.moyenne_participants_par_evenement }} </span>
+            <span class="text-500">Moyenne participants/événement</span>
+        </div>
+    </div>
+    <div class="col-12 lg:col-6 xl:col-3">
+        <div class="card mb-0">
+            <div class="flex justify-content-between mb-3">
+                <div>
+                    <span class="block text-500 font-medium mb-3">Détails</span>
+                    <div class="text-900 font-medium text-xl">{{ reservationStats.total_partenaires }} partenaires</div>
+                </div>
+                <div class="flex align-items-center justify-content-center bg-purple-100 border-round" [ngStyle]="{width: '2.5rem', height: '2.5rem'}">
+                    <i class="pi pi-comments text-purple-500 text-xl"></i>
+                </div>
+            </div>
+            <span class="text-green-500 font-medium">{{ reservationStats.total_enfants }} </span>
+            <span class="text-500">enfants</span>
+        </div>
+    </div>
+
+    <div class="col-12 xl:col-6">
+        <div class="card">
+            <h5>Événements Récents</h5>
+            <p-table [value]="evenements" [paginator]="true" [rows]="5" responsiveLayout="scroll">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th>Image</th>
+                        <th pSortableColumn="nom">Nom <p-sortIcon field="nom"></p-sortIcon></th>
+                        <th pSortableColumn="local">Local <p-sortIcon field="local"></p-sortIcon></th>
+                        <th pSortableColumn="date">Date <p-sortIcon field="date"></p-sortIcon></th>
+                        <th>Voir</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-evenement>
+                    <tr>
+                        <td style="width: 15%; min-width: 5rem;">
+                            <img  [src]="evenement.image ? 'http://localhost:8000/storage/' + evenement.image : 'assets/event.jpg'" class="shadow-4" alt="{{evenement.nom}}" width="50">
+                        </td>
+                        <td style="width: 25%; min-width: 7rem;">{{evenement.titre}}</td>
+                        <td style="width: 25%; min-width: 7rem;">{{evenement.local}}</td>
+                        <td style="width: 25%; min-width: 8rem;">{{evenement.date_debut | date:'dd/MM/yyyy'}}</td>
+                        <td style="width: 10%;">
+                            <button pButton pRipple type="button" icon="pi pi-search" class="p-button p-component p-button-text p-button-icon-only"></button>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+        <div class="card">
+           <div class="flex justify-content-between align-items-center mb-5">
+        <h5>Taux de remplissage des événements</h5>
+        <div>
+            <button pButton type="button" icon="pi pi-ellipsis-v" class="p-button-rounded p-button-text p-button-plain" (click)="menu.toggle($event)"></button>
+            <p-menu #menu [popup]="true" [model]="items"></p-menu>
+        </div>
+    </div>
+    <ul class="list-none p-0 m-0">
+        <li *ngFor="let ev of tauxRemplissageEvents" class="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
+            <div>
+                <span class="text-900 font-medium mr-2 mb-1 md:mb-0">{{ ev.titre }}</span>
+                <div class="mt-1 text-600">{{ ev.capacite }} places - {{ ev.participants }} participants</div>
+            </div>
+            <div class="mt-2 md:mt-0 flex align-items-center">
+                <div class="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" [ngStyle]="{height: '8px'}">
+                    <div 
+                        class="h-full"
+                        [ngClass]="{
+                            'bg-orange-500': ev.taux_remplissage.replace('%','') >= 70 && ev.taux_remplissage.replace('%','') < 90,
+                            'bg-cyan-500': ev.taux_remplissage.replace('%','') >= 60 && ev.taux_remplissage.replace('%','') < 70,
+                            'bg-pink-500': ev.taux_remplissage.replace('%','') >= 50 && ev.taux_remplissage.replace('%','') < 60,
+                            'bg-green-500': ev.taux_remplissage.replace('%','') < 50,
+                            'bg-red-500': ev.taux_remplissage.replace('%','') >= 90
+                        }"
+                        [ngStyle]="{width: ev.taux_remplissage}">
+                    </div>
+                </div>
+                <span class="ml-3 font-medium"
+                    [ngClass]="{
+                        'text-orange-500': ev.taux_remplissage.replace('%','') >= 70 && ev.taux_remplissage.replace('%','') < 90,
+                        'text-cyan-500': ev.taux_remplissage.replace('%','') >= 60 && ev.taux_remplissage.replace('%','') < 70,
+                        'text-pink-500': ev.taux_remplissage.replace('%','') >= 50 && ev.taux_remplissage.replace('%','') < 60,
+                        'text-green-500': ev.taux_remplissage.replace('%','') < 50,
+                        'text-red-500': ev.taux_remplissage.replace('%','') >= 90
+                    }">
+                    {{ ev.taux_remplissage }}
+                </span>
+            </div>
+        </li>
+    </ul>
+</div>
+    </div>
+
+    <div class="col-12 xl:col-6">
+        <div class="card">
+            <h5>Vue d'Ensemble des Inscriptions</h5>
+            <p-chart type="line" [data]="chartData" [options]="chartOptions"></p-chart>
+        </div>
+
+        <div class="card">
+            <div class="flex align-items-center justify-content-between mb-4">
+                <h5>Notifications</h5>
+                <div>
+                    <button pButton type="button" icon="pi pi-ellipsis-v" class="p-button-rounded p-button-text p-button-plain" (click)="menu.toggle($event)"></button>
+                    <p-menu #menu [popup]="true" [model]="items"></p-menu>
+                </div>
+            </div>
+
+            <span class="block text-600 font-medium mb-3">AUJOURD'HUI</span>
+            <ul class="p-0 mx-0 mt-0 mb-4 list-none">
+                <li class="flex align-items-center py-2 border-bottom-1 surface-border">
+                    <div class="w-3rem h-3rem flex align-items-center justify-content-center bg-blue-100 border-circle mr-3 flex-shrink-0">
+                        <i class="pi pi-ticket text-xl text-blue-500"></i>
+                    </div>
+                    <span class="text-900 line-height-3">Ahmed Ben Ali
+                        <span class="text-700"> s'est inscrit au <span class="text-blue-500">Hackathon Interne</span> à Sfax</span>
+                    </span>
+                </li>
+                <li class="flex align-items-center py-2">
+                    <div class="w-3rem h-3rem flex align-items-center justify-content-center bg-orange-100 border-circle mr-3 flex-shrink-0">
+                        <i class="pi pi-exclamation-circle text-xl text-orange-500"></i>
+                    </div>
+                    <span class="text-700 line-height-3">L'atelier de codage à Sousse est complet.</span>
+                </li>
+            </ul>
+
+            <span class="block text-600 font-medium mb-3">HIER</span>
+            <ul class="p-0 m-0 list-none">
+                <li class="flex align-items-center py-2 border-bottom-1 surface-border">
+                    <div class="w-3rem h-3rem flex align-items-center justify-content-center bg-blue-100 border-circle mr-3 flex-shrink-0">
+                        <i class="pi pi-ticket text-xl text-blue-500"></i>
+                    </div>
+                    <span class="text-900 line-height-3">Fatima Zohra
+                        <span class="text-700"> s'est inscrite à <span class="text-blue-500">la Soirée Culturelle</span> à Tunis</span>
+                    </span>
+                </li>
+                <li class="flex align-items-center py-2 border-bottom-1 surface-border">
+                    <div class="w-3rem h-3rem flex align-items-center justify-content-center bg-pink-100 border-circle mr-3 flex-shrink-0">
+                        <i class="pi pi-question text-xl text-pink-500"></i>
+                    </div>
+                    <span class="text-900 line-height-3">Mohamed Amine
+                        <span class="text-700"> a posé une question sur l'Exposition Tech à Sfax.</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="px-4 py-5 shadow-2 flex flex-column md:flex-row md:align-items-center justify-content-between mb-3" [ngStyle]="{borderRadius: '1rem', background: 'linear-gradient(0deg, rgba(0, 123, 255, 0.5), rgba(0, 123, 255, 0.5)), linear-gradient(92.54deg, #1C80CF 47.88%, #FFFFFF 100.01%)'}">
+            <div>
+                <div class="text-blue-100 font-medium text-xl mt-2 mb-3">VIVEZ LA CULTURE ASM</div>
+                <div class="text-white font-medium text-5xl">Participez à Nos Événements</div>
+            </div>
+            <div class="mt-4 mr-auto md:mt-0 md:mr-0">
+                <a target="_blank" href="https://www.asm-dev.tn" class="p-button font-bold px-5 py-3 p-button-warning p-button-rounded p-button-raised">
+                    Découvrir
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

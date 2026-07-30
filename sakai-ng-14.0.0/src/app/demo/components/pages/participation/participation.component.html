@@ -1,0 +1,230 @@
+<p-breadcrumb class="max-w-full" [model]="items">
+    <ng-template pTemplate="item" let-item>
+        <ng-container *ngIf="item.routerLink; else elseBlock">
+            <a [routerLink]="item.routerLink" class="p-breadcrumb-item-link">
+                <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+                <span class="text-primary font-semibold">{{ item.label }}</span>
+            </a>
+        </ng-container>
+        <ng-template #elseBlock>
+            <a [href]="item.url">
+                <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+                <span class="text-color">{{ item.label }}</span>
+            </a>
+        </ng-template>
+    </ng-template>
+</p-breadcrumb>
+
+<div class="grid">
+    <div class="col-12">
+        <div class="card px-6 py-6">
+            <p-toast></p-toast>
+
+            <p-toolbar styleClass="mb-4">
+                <ng-template pTemplate="left">
+                    <div class="flex flex-wrap gap-3 align-items-center">
+        
+                            <p-dropdown
+                                [options]="locals"
+                                [(ngModel)]="selectedLocal"
+                                placeholder="Sélectionner un local"
+                                (onChange)="dt.filter($event.value, 'local', 'equals')"
+                                styleClass="w-full md:w-14rem"
+                                optionValue="value"
+                                optionLabel="label"
+                                [showClear]="true">
+                            </p-dropdown>
+
+                            <p-dropdown
+                                [options]="statuses"
+                                [(ngModel)]="selectedStatus"
+                                optionLabel="label"
+                                optionValue="value"
+                                placeholder="Sélectionner un statut"
+                                (onChange)="dt.filter($event.value, 'status', 'equals')"
+                                styleClass="w-full md:w-14rem"
+                                [showClear]="true">
+                            </p-dropdown>
+
+                            <p-dropdown
+                                [options]="evenementsDisponibles"
+                                [(ngModel)]="selectedEvenement"
+                                placeholder="Sélectionner un événement"
+                                (onChange)="dt.filter($event.value, 'evenement.titre', 'equals')"
+                                styleClass="w-full md:w-14rem"
+                                optionValue="value"
+                                optionLabel="label"
+                                [showClear]="true">
+                            </p-dropdown>
+                    </div>
+                </ng-template>
+
+                <ng-template pTemplate="right">
+                    <button pButton pRipple label="Ajouter" icon="pi pi-plus" class="p-button-success mr-2" (click)="openNew()"></button>
+                    <button pButton pRipple label="Supprimer" icon="pi pi-trash" class="p-button-danger" (click)="deleteSelectedParticipations()" [disabled]="!selectedParticipants || !selectedParticipants.length"></button>
+                </ng-template>
+            </p-toolbar>
+
+            <p-table #dt [value]="participants" [columns]="cols" responsiveLayout="scroll" [rows]="10" [globalFilterFields]="['employe.nom', 'employe.prenom', 'evenement.titre', 'statut']" [paginator]="true" [rowsPerPageOptions]="[10, 15, 20]" [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries" [(selection)]="selectedParticipants" selectionMode="multiple" [rowHover]="true" dataKey="id">
+                <ng-template pTemplate="caption">
+                    <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
+                        <h5 class="m-0">Manage Participants</h5>
+                        <span class="block mt-2 md:mt-0 p-input-icon-left">
+                            <i class="pi pi-search"></i>
+                            <input pInputText type="text" (input)="onGlobalFilter(dt, $event)" placeholder="Search..." class="w-full sm:w-auto" />
+                        </span>
+                    </div>
+                </ng-template>
+
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th style="width: 3rem">
+                            <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
+                        </th>
+                        <th>Nom du participant</th>
+                        <th>Local</th>
+                        <th>Événement</th>
+                        <th>Nombre d'enfants</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </ng-template>
+
+                <ng-template pTemplate="body" let-participant>
+                    <tr>
+                        <td>
+                            <p-tableCheckbox [value]="participant"></p-tableCheckbox>
+                        </td>
+                        <td>
+                            {{ participant.nom_participant || (participant.employe?.prenom + ' ' + participant.employe?.nom).trim() }}
+                        </td>
+                        <td>
+                            {{ participant.local || participant.employe?.local }}
+                        </td>
+                        <td>
+                            {{ participant.event || participant.evenement?.titre }}
+                        </td>
+                        <td>
+                            {{ participant.nombreFamille ?? participant.nombre_enfants }}
+                        </td>
+                        <td>
+                            <span *ngIf="participant.statut" style="padding: 0.25rem 0.5rem; border-radius: 4px; display: inline-block; font-size: 0.875rem; font-weight: 500; text-transform: uppercase;" [ngStyle]="{
+                                'background-color': participant.statut === 'CONFIRMEE' ? '#d4e4d2' : participant.statut === 'EN_ATTENTE' ? '#f9e79f' : participant.statut === 'ANNULEE' ? '#f4c7c3' : 'transparent',
+                                'color': participant.statut === 'CONFIRMEE' ? '#2e7d32' : participant.statut === 'EN_ATTENTE' ? '#856404' : participant.statut === 'ANNULEE' ? '#b71c1c' : '#000'
+                            }">
+                                {{ participant.statut }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="flex">
+                                <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2" (click)="editParticipation(participant)"></button>
+                                <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-warning mr-2" (click)="deleteParticipation(participant)"></button>
+                                <button   *ngIf="participant.statut === 'ANNULEE'" pButton pRipple  icon="pi pi-times-circle" class="p-button-rounded p-button-danger p-button-sm mr-2"  (click)="toggleCancelReason(participant)"  (click)="toggleCancelReason(participant)"  pTooltip="Afficher motif d'annulation"></button>                          
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+
+        <!-- Dialog pour ajouter/modifier une participation -->
+        <p-dialog [(visible)]="participationDialog" [style]="{width: '450px'}" [header]="participationDialogHeader" [modal]="true" class="p-fluid">
+            <ng-template pTemplate="content">
+                <div class="field p-mb-3">
+                    <label for="employe">Nom du participant</label>
+                    <p-dropdown id="employe"
+                                [(ngModel)]="selectedEmploye"
+                                [options]="employesDisponibles"
+                                optionLabel="label"
+                                optionValue="value"
+                                placeholder="Sélectionnez un employé"
+                                [required]="true"
+                                (onChange)="onEmployeChange($event)"
+                                appendTo="body">
+                    </p-dropdown>
+                    <small class="p-error" *ngIf="submitted && !selectedEmploye">Le nom du participant est requis.</small>
+                </div>
+                <div class="field p-mb-3">
+                    <label for="local">Local</label>
+                    <input type="text" pInputText id="local" [(ngModel)]="newParticipation.local" placeholder="Entrer le local" required [ngClass]="{'ng-invalid ng-dirty': submitted && !newParticipation.local}" class="w-full" [readonly]="true" />
+                    <small class="p-error" *ngIf="submitted && !newParticipation.local">Le local est requis.</small>
+                </div>
+                <div class="field p-mb-3">
+                    <label for="event">Nom de l'événement</label>
+                    <p-dropdown id="event"
+                                [(ngModel)]="newParticipation.event"
+                                [options]="evenementsDisponibles"
+                                optionLabel="label"
+                                optionValue="value"
+                                placeholder="Sélectionnez un événement"
+                                [required]="true"
+                                appendTo="body">
+                    </p-dropdown>
+                    <small class="p-error" *ngIf="submitted && !newParticipation.event">Le nom de l'événement est requis.</small>
+                </div>
+                <div class="field p-mb-3">
+                    <label for="nombreFamille">Nombre de famille</label>
+                    <input type="number" pInputText id="nombreFamille" [(ngModel)]="newParticipation.nombreFamille" placeholder="Entrer le nombre de famille" required [ngClass]="{'ng-invalid ng-dirty': submitted && !newParticipation.nombreFamille}" class="w-full" />
+                    <small class="p-error" *ngIf="submitted && !newParticipation.nombreFamille">Le nombre de famille est requis.</small>
+                </div>
+                <div class="field p-mb-3">
+                    <label for="status">Statut</label>
+                    <p-dropdown id="status"
+                                [(ngModel)]="newParticipation.status"
+                                [options]="statuses"
+                                optionLabel="label"
+                                optionValue="value"
+                                placeholder="Sélectionnez un statut"
+                                [required]="true"
+                                appendTo="body">
+                        <ng-template pTemplate="selectedItem">
+                            <span *ngIf="newParticipation && newParticipation.status" style="padding: 0.25rem 0.5rem; border-radius: 4px; display: inline-block; font-size: 0.875rem; font-weight: 500; text-transform: uppercase;" [ngStyle]="{
+                                'background-color': newParticipation.status === 'CONFIRMEE' ? '#d4e4d2' : newParticipation.status === 'EN_ATTENTE' ? '#f9e79f' : newParticipation.status === 'ANNULEE' ? '#f4c7c3' : 'transparent',
+                                'color': newParticipation.status === 'CONFIRMEE' ? '#2e7d32' : newParticipation.status === 'EN_ATTENTE' ? '#856404' : newParticipation.status === 'ANNULEE' ? '#b71c1c' : '#000'
+                            }">
+                                {{ newParticipation.status }}
+                            </span>
+                        </ng-template>
+                        <ng-template let-status pTemplate="item">
+                            <span style="padding: 0.25rem 0.5rem; border-radius: 4px; display: inline-block; font-size: 0.875rem; font-weight: 500; text-transform: uppercase;" [ngStyle]="{
+                                'background-color': status.value === 'CONFIRMEE' ? '#d4e4d2' : status.value === 'EN_ATTENTE' ? '#f9e79f' : status.value === 'ANNULEE' ? '#f4c7c3' : 'transparent',
+                                'color': status.value === 'CONFIRMEE' ? '#2e7d32' : status.value === 'EN_ATTENTE' ? '#856404' : status.value === 'ANNULEE' ? '#b71c1c' : '#000'
+                            }">
+                                {{ status.label }}
+                            </span>
+                        </ng-template>
+                    </p-dropdown>
+                    <small class="ng-dirty ng-invalid" *ngIf="submitted && !newParticipation.status">
+                        Le statut est requis.
+                    </small>
+                </div>
+            </ng-template>
+            <ng-template pTemplate="footer">
+                <button pButton pRipple label="Annuler" icon="pi pi-times" class="p-button-text p-mr-2" (click)="hideDialog()"></button>
+                <button pButton pRipple label="Enregistrer" icon="pi pi-check" class="p-button-primary" (click)="saveParticipation()"></button>
+            </ng-template>
+        </p-dialog>
+
+        <!-- Dialog pour supprimer une seule participation -->
+        <p-dialog [(visible)]="deleteParticipationDialog" header="Confirmer" [modal]="true" [style]="{width: '450px'}">
+            <ng-template pTemplate="content">
+                <div>Êtes-vous sûr de vouloir supprimer cette participation ?</div>
+            </ng-template>
+            <ng-template pTemplate="footer">
+                <button pButton pRipple label="Non" icon="pi pi-times" class="p-button-text" (click)="deleteParticipationDialog = false"></button>
+                <button pButton pRipple label="Oui" icon="pi pi-check" class="p-button-text" (click)="confirmDelete()"></button>
+            </ng-template>
+        </p-dialog>
+
+        <!-- Dialog pour supprimer plusieurs participations -->
+        <p-dialog [(visible)]="deleteParticipantsDialog" header="Confirmer" [modal]="true" [style]="{width: '450px'}">
+            <ng-template pTemplate="content">
+                <div>Êtes-vous sûr de vouloir supprimer les participations sélectionnées ?</div>
+            </ng-template>
+            <ng-template pTemplate="footer">
+                <button pButton pRipple label="Non" icon="pi pi-times" class="p-button-text" (click)="deleteParticipantsDialog = false"></button>
+                <button pButton pRipple label="Oui" icon="pi pi-check" class="p-button-text" (click)="confirmDeleteSelected()"></button>
+            </ng-template>
+        </p-dialog>
+    </div>
+</div>

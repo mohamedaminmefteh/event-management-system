@@ -1,0 +1,344 @@
+<p-breadcrumb class="max-w-full" [model]="items">
+  < <ng-template pTemplate="item" let-item>
+    <ng-container *ngIf="item.routerLink; else elseBlock">
+      <a [routerLink]="item.routerLink" class="p-breadcrumb-item-link">
+        <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+        <span class="text-primary font-semibold">{{ item.label }}</span>
+      </a>
+    </ng-container>
+    <ng-template #elseBlock>
+      <a [href]="item.url">
+        <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+        <span class="text-color">{{ item.label }}</span>
+      </a>
+    </ng-template>
+    </ng-template>
+</p-breadcrumb>
+
+<div class="grid">
+  <div class="col-12">
+    <div class="card">
+      <h5 class="mb-4 fw-bold text-dark" style="letter-spacing: 0.5px;">Mes événements</h5>
+      <p-dataView #dv [value]="evenements" [paginator]="true" [rows]="6" filterBy="titre" [layout]="'grid'">
+        <ng-template pTemplate="header">
+          <div class="flex justify-content-between flex-wrap gap-3 mb-3 align-items-center">
+            <span class="p-input-icon-left w-full md:w-auto">
+              <i class="pi pi-search"></i>
+              <input type="text" pInputText placeholder="Rechercher un événement..." (input)="onFilter(dv, $event)"
+                class="w-full md:w-20rem" />
+            </span>
+          </div>
+        </ng-template>
+
+        <ng-template let-event pTemplate="gridItem">
+          <div class="col-12 md:col-4">
+            <div class="card m-2 border-1 surface-border shadow-3 border-round-xl">
+              <img [src]="event.image ? 'http://localhost:8000/storage/' + event.image : 'assets/event.jpg'"
+                class="w-full border-round-top mb-3" style="height: 200px; object-fit: cover;" />
+
+              <div class="flex justify-content-between align-items-center mb-2">
+                <span class="text-primary font-semibold text-sm">
+                  <i class="pi pi-calendar mr-1"></i> {{ event.date | date: 'longDate' }}
+                </span>
+                <span class="text-xs font-bold p-1 border-round" [ngClass]="{
+                    'bg-yellow-200 text-yellow-800': event.statut === 'PLANIFIER',
+                    'bg-green-200 text-green-800': event.statut === 'EN_COURS',
+                    'bg-red-200 text-red-800': event.statut === 'CLOTURE'
+                  }">
+                  {{ event.statut }}
+                </span>
+              </div>
+
+              <div class="text-center mb-3">
+                <div class="text-lg font-bold text-900 mb-1">{{ event.titre }}</div>
+                <div class="text-sm text-color-secondary mb-2">{{ event.description }}</div>
+                <p-rating *ngIf="event.statut === 'CLOTURE'" [ngModel]="event.rating" [readonly]="true"
+                  [cancel]="false" [stars]="5" styleClass="justify-content-center">
+                </p-rating>
+              </div>
+              <div class="flex justify-content-between align-items-center mt-3">
+                <!-- Boutons pour événements PLANIFIE -->
+                <ng-container *ngIf="event.statut === 'PLANIFIER'">
+                  <button *ngIf="!hasReservation(event)" pButton label="Réserver" icon="pi pi-calendar-plus"
+                    (click)="reserver(event)" class="p-button-sm p-button-success"
+                    [disabled]="isEvenementComplet(event)"></button>
+                  <span *ngIf="isEvenementComplet(event)"
+                    class="ml-2 px-2 py-1 border border-red-500 text-red-700 bg-red-100 rounded font-semibold"
+                    style="font-size: 0.95em;">
+                    Complet
+                  </span>
+
+                  <button *ngIf="hasReservation(event)" pButton label="Modifier" icon="pi pi-pencil"
+                    (click)="ouvrirModifierDialog(event)" class="p-button-sm p-button-warning"></button>
+                </ng-container>
+
+                <!-- Boutons pour événements CLOTURE -->
+                <ng-container *ngIf="event.statut === 'CLOTURE'">
+                  <button pButton pRipple icon="pi pi-images" class="p-button-rounded p-button-primary mr-2"
+                    style="box-shadow: 0 2px 8px #1976d233; border: 2px solid #1976d2; background: linear-gradient(90deg, #1976d2 60%, #42a5f5 100%);"
+                    title="Voir les photos" (click)="openPhotoUploadDialog(event)">
+                  </button>
+
+                  <button *ngIf="hasReservation(event)" pButton label="Votre avis" icon="pi pi-star"
+                    (click)="ouvrirAvisDialog(event)" class="p-button-sm p-button-primary"></button>
+                </ng-container>
+
+                <button *ngIf="event.statut === 'PLANIFIER'" pButton type="button" icon="pi pi-calendar"
+                  class="p-button-text p-button-sm" (click)="showTimeline(event)">
+                </button>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+      </p-dataView>
+    </div>
+  </div>
+</div>
+<!-- Dialog de réservation -->
+<p-dialog [(visible)]="reservationDialogVisible" [style]="{width: '450px'}" [header]="'Réserver un évenement'"
+  [modal]="true" class="p-fluid">
+  <form #reservationForm="ngForm">
+    <div class="p-fluid grid formgrid">
+      <!-- Prénom et nom -->
+      <div class="field col-12 md:col-6">
+        <label for="prenom">Nom</label>
+        <input id="prenom" name="prenom" type="text" pInputText [(ngModel)]="reservationData.prenom" required />
+        <small *ngIf="reservationForm.submitted && !reservationData.prenom" class="p-error">Le prénom est
+          requis.</small>
+      </div>
+      <div class="field col-12 md:col-6">
+        <label for="famille">Prénom</label>
+        <input id="famille" name="famille" type="text" pInputText [(ngModel)]="reservationData.famille" required />
+        <small *ngIf="reservationForm.submitted && !reservationData.famille" class="p-error">Le nom est requis.</small>
+      </div>
+      <div class="field col-12 md:col-6">
+        <label for="departement">Département</label>
+        <input id="departement" name="departement" type="text" pInputText [(ngModel)]="reservationData.departement"
+          required />
+        <small *ngIf="reservationForm.submitted && !reservationData.departement" class="p-error">Le departement est
+          requis.</small>
+      </div>
+      <div class="field col-12 md:col-6">
+        <label for="local">Local</label>
+        <input id="local" name="local" type="text" pInputText [(ngModel)]="reservationData.local" required />
+        <small *ngIf="reservationForm.submitted && !reservationData.local" class="p-error">Le local est requis.</small>
+      </div>
+      <!-- Switch famille -->
+      <div class="field col-12">
+        <label for="avecFamille">Réservation avec famille</label>
+        <div class="flex align-items-center gap-3">
+          <p-inputSwitch id="avecFamille" name="avecFamille" [(ngModel)]="reservationData.avecFamille"
+            (ngModelChange)="resetFamilleFields()"></p-inputSwitch>
+          <span>{{ reservationData.avecFamille ? 'Oui' : 'Non' }}</span>
+        </div>
+      </div>
+      <!-- Famille activée -->
+      <div *ngIf="reservationData.avecFamille" class="col-12">
+        <div class="grid formgrid">
+          <div class="field col-12 md:col-6">
+            <label for="prenomPartenaire">Prénom du partenaire</label>
+            <input id="prenomPartenaire" name="prenomPartenaire" type="text" pInputText
+              [(ngModel)]="reservationData.prenomPartenaire" />
+          </div>
+          <div class="field col-12 md:col-6">
+            <label for="partenaire">Nom du partenaire</label>
+            <input id="partenaire" name="partenaire" type="text" pInputText [(ngModel)]="reservationData.partenaire" />
+          </div>
+          <div class="field col-12">
+            <label for="cin">CIN du partenaire</label>
+            <input id="cin" name="cin" type="text" pInputText [(ngModel)]="reservationData.cin" required
+              pattern="[0-9]{8}" />
+            <small *ngIf="reservationForm.submitted && !reservationData.cin" class="p-error">Le CIN est requis.</small>
+            <small
+              *ngIf="reservationForm.submitted && reservationData.cin && !reservationForm.form.controls['cin']?.valid"
+              class="p-error">Le CIN doit contenir 8 chiffres.</small>
+          </div>
+          <div class="field col-12">
+            <label for="nombreEnfants">Nombre d'enfants</label>
+            <input id="nombreEnfants" name="nombreEnfants" type="number" pInputText
+              [(ngModel)]="reservationData.nombreEnfants" (ngModelChange)="mettreAJourAges()" min="0" />
+          </div>
+          <!-- Champs enfants -->
+          <div *ngFor="let age of reservationData.agesEnfants; let i = index" class="field col-12">
+            <label for="age{{i}}">Âge de l'enfant {{ i + 1 }}</label>
+            <div class="flex align-items-center gap-2">
+              <input id="age{{i}}" name="age{{i}}" type="number" pInputText [(ngModel)]="reservationData.agesEnfants[i]"
+                min="0" max="17" />
+              <button type="button" pButton icon="pi pi-times" class="p-button-rounded p-button-danger p-button-sm"
+                (click)="supprimerEnfant(i)"></button>
+            </div>
+          </div>
+          <div class="field col-12">
+            <button type="button" pButton icon="pi pi-plus" label="Ajouter un enfant" (click)="ajouterEnfant()"
+              class="p-button-sm p-button-text"></button>
+          </div>
+        </div>
+      </div>
+      <!-- Statut -->
+      <div class="field col-12">
+        <label for="statut">Statut de la réservation</label>
+        <p-dropdown id="statut" name="statut" [(ngModel)]="reservationData.statut" [options]="statutOptions"
+          optionLabel="label" optionValue="value" [required]="true" appendTo="body"></p-dropdown>
+        <small *ngIf="reservationForm.submitted && !reservationData.statut" class="p-error">Le statut est
+          requis.</small>
+      </div>
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Annuler" icon="pi pi-times" class="p-button-text"
+      (click)="annulerReservation()"> </button>
+    <button pButton type="button" label="Enregistrer" icon="pi pi-save" class="p-button-primary"
+      (click)="enregistrer()"></button>
+  </ng-template>
+</p-dialog>
+<!-- Timeline Dialog -->
+<p-dialog header="Planning de l'événement" [(visible)]="showTimelineDialog" [modal]="true" [style]="{ width: '600px' }">
+  <div *ngIf="timelineEvent" class="p-4">
+    <div class="col-12">
+      <div class="card">
+        <h5 class="text-lg font-bold mb-3 text-primary">{{ timelineEvent.title }}</h5>
+        <p class="text-sm mb-2">{{ timelineEvent.location }} - {{ timelineEvent.date }}</p>
+        <p class="text-sm mb-4"><strong>Durée :</strong> {{ timelineEvent.duration }}</p>
+
+        <!-- Timeline Component -->
+        <p-timeline [value]="timelineEvent.timeline">
+          <ng-template pTemplate="content" let-event>
+            <small class="p-text-secondary">{{ event.time }}</small>
+          </ng-template>
+          <ng-template pTemplate="opposite" let-event>
+            {{ event.activity }}
+          </ng-template>
+        </p-timeline>
+      </div>
+    </div>
+  </div>
+</p-dialog><!-- p-dialog : Modification de la réservation -->
+<p-dialog header="Modifier la réservation" [(visible)]="modifierDialogVisible" [modal]="true" [closable]="true"
+  [style]="{ width: '550px' }" *ngIf="modifierDialogVisible" >
+  <div class="p-fluid" >
+    <p class="mb-3 text-color-secondary">
+      Sélectionnez l'information que vous souhaitez modifier :
+    </p>
+    <!-- Section : Modifier le nombre d'enfants -->
+    <div class="mb-4">
+      <button pButton label="Modifier le nombre d'enfants" icon="pi pi-users" class="p-button-outlined w-full"
+        (click)="modifierNombreEnfants()"></button>
+
+      <div *ngIf="modificationEnfants" class="mt-3">
+        <div class="field">
+          <label for="nouveauNombreEnfants">Nombre d'enfants</label>
+          <input id="nouveauNombreEnfants" type="number" pInputText [(ngModel)]="reservationData.nombre_enfants"
+            min="0" />
+        </div>
+        <button pButton label="Enregistrer" icon="pi pi-check" class="p-button-success mt-2"
+          (click)="confirmerModification('enfants')"></button>
+      </div>
+    </div>
+    <!-- Section : Modifier les informations du partenaire -->
+    <div class="mb-4">
+      <button pButton label="Modifier les informations du partenaire" icon="pi pi-user-edit"
+        class="p-button-outlined w-full" (click)="modifierPartenaire()"></button>
+
+      <div *ngIf="modificationPartenaire" class="mt-3">
+        <div class="field">
+          <label for="prenomPartenaire">Prénom</label>
+          <input id="prenomPartenaire" type="text" pInputText [(ngModel)]="reservationData.prenom_partenaire" />
+        </div>
+        <div class="field">
+          <label for="nomPartenaire">Nom</label>
+          <input id="nomPartenaire" type="text" pInputText [(ngModel)]="reservationData.nom_partenaire" />
+        </div>
+        <div class="field">
+          <label for="cinPartenaire">CIN</label>
+          <input id="cinPartenaire" type="text" pInputText [(ngModel)]="reservationData.cin_partenaire" maxlength="8"
+            pattern="[0-9]{8}" />
+        </div>
+        <button pButton label="Enregistrer" icon="pi pi-check" class="p-button-success mt-2"
+          (click)="confirmerModification('partenaire')"></button>
+      </div>
+    </div>
+    <!-- Section : Annuler la réservation -->
+    <div>
+      <button pButton label="Annuler la réservation" icon="pi pi-times-circle" class="p-button-danger w-full"
+        (click)="ouvrirAnnulationDialog()"></button>
+
+      <div *ngIf="modificationAnnulation" class="mt-3">
+        <div class="field">
+          <label for="raisonAnnulation">Motif de l'annulation</label>
+          <textarea id="raisonAnnulation" rows="4" pInputTextarea
+            [(ngModel)]="reservationData.raisonAnnulation"></textarea>
+        </div>
+        <button pButton label="Confirmer l'annulation" icon="pi pi-check" class="p-button-danger mt-2"
+          (click)="confirmerAnnulation()"></button>
+      </div>
+    </div>
+  </div>
+</p-dialog>
+<!-- Boîte de dialogue d'avis -->
+<!-- Dialog : Donnez votre avis -->
+<p-dialog [(visible)]="avisDialogVisible" *ngIf="avisDialogVisible" [style]="{ width: '500px' }"
+  header="Votre avis nous intéresse" [modal]="true" [closable]="true" class="p-fluid">
+  <div class="p-mt-2">
+    <!-- Note -->
+    <div class="field">
+      <label for="note" class="font-semibold">Votre note</label>
+      <p-rating id="note" [(ngModel)]="avisData.rating" [cancel]="false" [stars]="5" class="mt-1"></p-rating>
+      <small *ngIf="avisForm.submitted && !avisData.rating" class="p-error">Veuillez attribuer une note.</small>
+    </div>
+    <!-- Commentaire -->
+    <div class="field mt-3">
+      <label for="commentaire" class="font-semibold">Votre commentaire</label>
+      <textarea pInputTextarea id="commentaire" [(ngModel)]="avisData.commentaire" rows="4"
+        class="p-inputtextarea w-full" placeholder="Partagez votre expérience..."></textarea>
+
+      <small *ngIf="avisForm.submitted && !avisData.commentaire" class="p-error">Le commentaire est requis.</small>
+    </div>
+  </div>
+  <!-- Footer -->
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-end gap-2">
+      <button type="button" pButton label="Annuler" icon="pi pi-times" class="p-button-text"
+        (click)="fermerAvisDialog()"></button>
+      <button type="button" pButton label="Envoyer l'avis" icon="pi pi-check" class="p-button-primary"
+        (click)="soumettreAvis()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+<p-dialog [(visible)]="photoUploadDialogVisible" header="Photos de l'événement : {{ selectedEvent?.titre }}"
+  [modal]="true" [style]="{width: '800px'}">
+  <ng-template pTemplate="content">
+    <div *ngIf="uploadedImages && uploadedImages.length > 0; else noPhotos">
+      <h5>Galerie des photos</h5>
+      <div class="card">
+        <p-galleria [value]="uploadedImages" [responsiveOptions]="galleriaResponsiveOptions"
+          [containerStyle]="{'max-width': '800px', 'margin':'auto'}" [numVisible]="6" [circular]="true">
+          <ng-template pTemplate="item" let-item>
+            <img [src]="item.itemImageSrc"
+              style="width: 150px; height: 150px; display: block; object-fit: cover; margin: auto;"
+              (click)="onImageClick(item.itemImageSrc)" />
+          </ng-template>
+          <ng-template pTemplate="thumbnail" let-item>
+            <div class="grid nogutter justify-center">
+              <img [src]="item.thumbnailImageSrc"
+                style="width: 75px; height: 75px; display: block; object-fit: cover; margin: auto;" />
+            </div>
+          </ng-template>
+        </p-galleria>
+      </div>
+    </div>
+    <ng-template #noPhotos>
+      <div class="flex flex-column align-items-center justify-content-center" style="min-height: 180px;">
+        <i class="pi pi-image-off" style="font-size: 3rem; color: #bdbdbd; margin-bottom: 1rem;"></i>
+        <span class="text-900 font-medium" style="font-size: 1.1rem;">Aucune photo n’est disponible pour cet événement
+          pour le moment.</span>
+        <span class="text-600" style="font-size: 0.95rem;">Revenez plus tard ou contactez l’organisateur si
+          besoin.</span>
+      </div>
+    </ng-template>
+
+  </ng-template>
+  <ng-template pTemplate="footer">
+    <button pButton pRipple label="Fermer" icon="pi pi-times" class="p-button-text"
+      (click)="photoUploadDialogVisible = false"></button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,42 @@
+<div class="layout-topbar">
+    <a class="layout-topbar-logo" routerLink="">
+        <img src="assets/layout/images/asm-logo.png" alt="logo">
+        <!-- <span>ASM</span> -->
+    </a>
+
+    <button class="p-link layout-menu-button layout-topbar-button p-trigger" (click)="layoutService.onMenuToggle()">
+        <i class="pi pi-bars"></i>
+    </button>
+
+    <button class="p-link layout-topbar-menu-button layout-topbar-button p-trigger"
+        (click)="layoutService.showProfileSidebar()">
+        <i class="pi pi-ellipsis-v"></i>
+    </button>
+
+    <!-- Afficher le message seulement si userName est défini et non vide -->
+    <div *ngIf="userName && userName.length > 0" class="welcome-message">
+        <span>Bonjour, {{ userName }} !</span>
+        <span class="subtext">Prêt à révolutionner vos événements ? Bienvenue dans notre plateforme.</span>
+    </div>
+
+    <div class="layout-topbar-menu">
+        <p-menu #menu [popup]="true" [model]="items"></p-menu>
+
+        <button *ngIf="!securityService.kc?.authenticated" class="p-link layout-topbar-button" (click)="onLogin()">
+            <i class="pi pi-user"></i>
+            <span>Login</span>
+        </button>
+
+        <div class="layout-topbar-menu"
+            [ngClass]="{'layout-topbar-menu-mobile-active': layoutService.state.profileSidebarVisible}">
+            <button *ngIf="securityService.kc?.authenticated" class="p-link layout-profile-button"
+                (click)="menu.toggle($event)">
+                <p-avatar image="..\assets\IMG_0740.JPG" styleClass="profile-image" size="large" shape="circle">
+                </p-avatar>
+                <div class="profile-info">
+                    <span class="profile-name">{{securityService.getUserName()}}</span>
+                </div>
+            </button>
+        </div>
+    </div>
+</div>

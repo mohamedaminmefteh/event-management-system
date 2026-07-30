@@ -1,0 +1,199 @@
+<p-breadcrumb class="max-w-full" [model]="items">
+    <ng-template pTemplate="item" let-item>
+        <ng-container *ngIf="item.routerLink; else elseBlock">
+            <a [routerLink]="item.routerLink" class="p-breadcrumb-item-link">
+                <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+                <span class="text-primary font-semibold">{{ item.label }}</span>
+            </a>
+        </ng-container>
+        <ng-template #elseBlock>
+            <a [href]="item.url">
+                <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+                <span class="text-color">{{ item.label }}</span>
+            </a>
+        </ng-template>
+    </ng-template>
+</p-breadcrumb>
+
+<div class="card">
+  <!-- Titre avec meilleure présentation -->
+  <div class="flex justify-content-between align-items-center mb-3">
+<h5 class="m-0">👨‍💼 Liste des employés</h5>
+    <button
+      pButton
+      label="Ajouter un employé"
+      icon="pi pi-plus"
+      class="p-button-sm p-button-success"
+      (click)="openNew()"
+    ></button>
+  </div>
+
+  <!-- Tableau des employés -->
+  <p-table
+    #dt1
+    [value]="employes"
+    dataKey="id"
+    [rows]="10"
+    [loading]="loading"
+    [rowHover]="true"
+    styleClass="p-datatable-gridlines"
+    [paginator]="true"
+    [globalFilterFields]="['nom','prenom','mail','local','departement','situation','statut']"
+    [responsiveLayout]="'scroll'"
+    [rowsPerPageOptions]="rowsPerPageOptions"
+    [(selection)]="selectedEmployes"
+    selectionMode="multiple"
+  >
+    <!-- Barre de recherche -->
+    <ng-template pTemplate="caption">
+      <div class="flex justify-content-between flex-wrap gap-2 align-items-center mb-2">
+        <span class="p-input-icon-left w-full sm:w-auto">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="text"
+            (input)="onGlobalFilter(dt1, $event)"
+            placeholder="Rechercher par nom, mail, etc."
+            aria-label="Recherche globale"
+            class="w-full sm:w-20rem"
+          />
+        </span>
+      </div>
+
+        </ng-template>
+        <ng-template pTemplate="header">
+            <tr>
+                <th pSelectableRowDisabled="true">Nom</th>
+                <th>Prénom</th>
+                <th>Date de naissance</th>
+                <th>Téléphone</th>
+                <th>Mail</th>
+                <th>Local</th>
+                <th>Département</th>
+                <th>Situation</th>
+                <!-- Colonne Statut avec largeur ajustée -->
+                <th style="width: 150px; text-align: center;">Statut</th>
+                <th>Actions</th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-employe>
+            <tr>
+                <td>{{ employe.nom }}</td>
+                <td>{{ employe.prenom }}</td>
+                <td>{{ employe.date_de_naissance | date:'dd/MM/yyyy' }}</td>
+                <td>{{ employe.telephone }}</td>
+                <td>{{ employe.mail }}</td>
+                <td>{{ employe.local }}</td>
+                <td>{{ employe.departement }}</td>
+                <td>{{ employe.situation }}</td>
+                <td>
+                    <!-- Flexbox pour garder le statut sur la même ligne -->
+                    <div class="flex items-center">
+                        <span class="p-tag" [ngClass]="'p-tag-' + getSeverity(employe.statut)">
+                            {{ employe.statut === 'EN CONGE' ? 'EN-CONGE' : employe.statut | uppercase }}
+                        </span>
+                    </div>
+                </td>
+                <td>
+                    <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-info mr-2"
+                            (click)="editEmploye(employe)"></button>
+                    <button pButton icon="pi pi-trash" class="p-button-rounded p-button-danger"
+                            (click)="confirmDelete(employe)"></button>
+                </td>
+            </tr>
+        </ng-template>
+        
+        
+        
+    </p-table>
+</div>
+
+<!-- FORMULAIRE AJOUT / MODIFICATION -->
+<p-dialog header="{{ editMode ? 'Modifier un employé' : 'Ajouter un employé' }}"
+          [(visible)]="employeDialog" [modal]="true" [style]="{width: '500px'}" class="p-fluid">
+    <form name="employeForm">
+        <div class="field">
+            <label for="nom">Nom</label>
+            <input id="nom" type="text" pInputText [(ngModel)]="newEmploye.nom" name="nom" required />
+            <small *ngIf="submitted && !newEmploye.nom" class="p-error">Le nom est requis.</small>
+        </div>
+
+        <div class="field">
+            <label for="prenom">Prénom</label>
+            <input id="prenom" type="text" pInputText [(ngModel)]="newEmploye.prenom" name="prenom" required />
+            <small *ngIf="submitted && !newEmploye.prenom" class="p-error">Le prénom est requis.</small>
+        </div>
+
+        <div class="field">
+            <label for="date_de_naissance">Date de naissance</label>
+            <input id="date_de_naissance" type="date" pInputText [(ngModel)]="newEmploye.date_de_naissance" name="date_de_naissance" required />
+            <small *ngIf="submitted && !newEmploye.date_de_naissance" class="p-error">La date de naissance est requise.</small>
+        </div>
+
+        <div class="field">
+            <label for="telephone">Téléphone</label>
+            <input id="telephone" type="text" pInputText [(ngModel)]="newEmploye.telephone" name="telephone" required />
+            <small *ngIf="submitted && !newEmploye.telephone" class="p-error">Le téléphone est requis.</small>
+        </div>
+
+        <div class="field">
+            <label for="mail">Mail</label>
+            <input id="mail" type="email" pInputText [(ngModel)]="newEmploye.mail" name="mail" required />
+            <small *ngIf="submitted && !newEmploye.mail" class="p-error">L'email est requis.</small>
+        </div>
+
+        <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" pInputText [(ngModel)]="newEmploye.password" name="password" required />
+        <small *ngIf="submitted && !newEmploye.password" class="p-error">Le mot de passe est requis.</small>
+        </div>
+
+        <div class="field">
+            <label for="local">Local</label>
+            <p-dropdown [options]="localOptions" [(ngModel)]="newEmploye.local" name="local"
+            optionLabel="label" [optionValue]="'value'" placeholder="Sélectionner un local" appendTo="body"></p-dropdown>
+
+            <small *ngIf="submitted && !newEmploye.local" class="p-error">Le local est requis.</small>
+        </div>
+
+        <div class="field">
+            <label for="departement">Département</label>
+            <p-dropdown [options]="departementOptions" [(ngModel)]="newEmploye.departement" name="departement"
+            optionLabel="label" [optionValue]="'value'" placeholder="Sélectionner un département" appendTo="body"></p-dropdown>
+
+            <small *ngIf="submitted && !newEmploye.departement" class="p-error">Le département est requis.</small>
+        </div>
+
+        <div class="field">
+            <label for="situation">Situation</label>
+            <p-dropdown [options]="situationOptions" [(ngModel)]="newEmploye.situation" name="situation"
+            optionLabel="label" [optionValue]="'value'" placeholder="Sélectionner une situation" appendTo="body"></p-dropdown>
+
+            <small *ngIf="submitted && !newEmploye.situation" class="p-error">La situation est requise.</small>
+        </div>
+
+        <div class="field">
+            <label for="statut">Statut</label>
+            <p-dropdown [options]="statutOptions" [(ngModel)]="newEmploye.statut" name="statut"
+            optionLabel="label" [optionValue]="'value'" placeholder="Sélectionner un statut" appendTo="body"></p-dropdown>
+            <small *ngIf="submitted && !newEmploye.statut" class="p-error">Le statut est requis.</small>
+        </div>
+    </form>
+
+    <ng-template pTemplate="footer">
+        <button pButton label="Annuler" icon="pi pi-times" class="p-button-text" (click)="hideDialog()"></button>
+        <button pButton label="Enregistrer" icon="pi pi-check" class="p-button-text" (click)="saveEmploye()"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Dialog pour supprimer un employé -->
+<p-dialog [(visible)]="deleteEmployeDialog" header="Confirmer" [modal]="true" [style]="{width: '450px'}">
+    <div class="flex align-items-center justify-content-center">
+        <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem"></i>
+        <span>Êtes-vous sûr de vouloir supprimer cet employé ?</span>
+    </div>
+    <ng-template pTemplate="footer">
+        <button pButton pRipple icon="pi pi-times" class="p-button-text" label="Non" (click)="deleteEmployeDialog = false"></button>
+        <button pButton pRipple icon="pi pi-check" class="p-button-text" label="Oui" (click)="deleteEmploye()"></button>
+    </ng-template>
+</p-dialog>

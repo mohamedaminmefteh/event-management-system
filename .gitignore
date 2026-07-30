@@ -1,0 +1,21 @@
+# Laravel
+PFE/vendor/
+PFE/node_modules/
+PFE/.env
+PFE/storage/logs/
+PFE/bootstrap/cache/*.php
+
+# Angular
+sakai-ng-14.0.0/node_modules/
+sakai-ng-14.0.0/dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

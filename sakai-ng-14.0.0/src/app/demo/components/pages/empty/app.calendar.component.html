@@ -1,0 +1,74 @@
+<p-breadcrumb class="max-w-full" [model]="items">
+    <ng-template pTemplate="item" let-item>
+        <ng-container *ngIf="item.routerLink; else elseBlock">
+            <a [routerLink]="item.routerLink" class="p-breadcrumb-item-link">
+                <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+                <span class="text-primary font-semibold">{{ item.label }}</span>
+            </a>
+        </ng-container>
+        <ng-template #elseBlock>
+            <a [href]="item.url">
+                <span *ngIf="item.icon" [ngClass]="item.icon" class="mr-2"></span>
+                <span class="text-color">{{ item.label }}</span>
+            </a>
+        </ng-template>
+    </ng-template>
+</p-breadcrumb>
+
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <h5>          🗓️ Calendrier</h5>
+            <full-calendar [options]="options"></full-calendar>
+        </div>
+    </div>
+    <p-dialog 
+    header="Détails de l'événement" 
+    [(visible)]="eventDialog" 
+    [modal]="true" 
+    [dismissableMask]="true" 
+    [style]="{width: '40vw'}" 
+    [baseZIndex]="10000" 
+    [contentStyle]="{'padding': '1.5rem'}" 
+    [breakpoints]="{'960px': '90vw', '640px': '95vw'}"
+    class="custom-dialog"
+>
+    <div class="event-detail">
+        <h3 class="event-title">{{ changedEvent?.title }}</h3>
+        <p class="event-date">
+            Du {{ changedEvent?.start | date:'fullDate' }} 
+            au {{ changedEvent?.end | date:'fullDate' }}
+        </p>
+
+       <div class="location-info">
+    <i class="pi pi-map-marker" style="color: #6366F1; margin-right: .5rem;"></i>
+    <span *ngIf="!changedEvent?.latitude && !changedEvent?.longitude">
+        Non localisé
+    </span>
+    <button *ngIf="changedEvent?.latitude && changedEvent?.longitude"
+        pButton
+        type="button"
+        icon="pi pi-external-link"
+        class="p-button-text p-button-sm ml-2"
+        pTooltip="Ouvrir dans Google Maps"
+        style="background: #f3f4f6; color: #6366F1; border: none; box-shadow: none; font-weight: 500; border-radius: 6px; padding: 0.3rem 0.8rem;"
+        (click)="openGoogleMaps(changedEvent?.latitude, changedEvent?.longitude)">
+        Google Maps
+    </button>
+</div>
+
+        <p><strong>Description:</strong> {{ changedEvent?.description || 'Non renseignée' }}</p>
+
+        <p><strong>Capacité:</strong> {{ changedEvent?.capacite || 'N/A' }}</p>
+    
+
+        <div *ngIf="!changedEvent?.latitude || !changedEvent?.longitude" class="location-warning">
+            <i class="pi pi-exclamation-triangle"></i> Événement non localisé. Centre de Sfax utilisé par défaut.
+        </div>
+
+       
+    </div>
+</p-dialog>
+
+
+</div>
